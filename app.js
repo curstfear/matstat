@@ -1,7 +1,7 @@
 "use strict";
 const app=document.getElementById('app');
 const KEY='matstat2';
-let db={v:null,done:{},xp:0,step:{}};
+let db={v:null,done:{},xp:0,step:{},mem:{},pos:{}};
 try{db=Object.assign(db,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
 const LESSONS=UNITS.flatMap(u=>u.l.map(l=>Object.assign(l,{u})));
@@ -11,10 +11,10 @@ let session=null;
 const mascot=(mood='ok',size=90)=>`<svg class="mascot" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="93" rx="34" ry="4" fill="#000" opacity=".1"/><path d="M8 82C24 82 27 14 50 14S76 82 92 82Q95 90 86 90H14Q5 90 8 82Z" fill="#ce82ff"/><circle cx="41" cy="48" r="8" fill="#fff"/><circle cx="59" cy="48" r="8" fill="#fff"/><circle cx="42" cy="${mood==='sad'?51:49}" r="4" fill="#3c3c3c"/><circle cx="58" cy="${mood==='sad'?51:49}" r="4" fill="#3c3c3c"/><path d="${mood==='sad'?'M42 70Q50 62 58 70':mood==='happy'?'M40 61Q50 76 60 61Z':'M43 63Q50 70 57 63'}" fill="${mood==='happy'?'#3c3c3c':'none'}" stroke="#3c3c3c" stroke-width="3" stroke-linecap="round"/></svg>`;
 const bubble=(t,mood)=>`<div class="talk">${mascot(mood,84)}<div class="bubble">${t}</div></div>`;
 
-const ICONS={path:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',work:'<path d="M6 3h9l4 4v14H6zM9 11h7v2H9zm0 4h7v2H9z" fill-rule="evenodd"/>',words:'<path d="M4 4h6a2 2 0 0 1 2 2 2 2 0 0 1 2-2h6v15h-6a2 2 0 0 0-2 2 2 2 0 0 0-2-2H4z"/>',more:'<path d="M9 3h6v2h-1v4l5 9a2 2 0 0 1-2 3H7a2 2 0 0 1-2-3l5-9V5H9z"/>'};
-const tabs=cur=>`<nav class="tabs">${[['path','Учёба'],['work','Моя работа'],['words','Слова'],['more','Практика']].map(([id,t])=>`<a href="#${id}" class="${cur===id?'on':''}"${cur===id?' aria-current="page"':''}><svg viewBox="0 0 24 24">${ICONS[id]}</svg>${t}</a>`).join('')}</nav>`;
+const ICONS={path:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',work:'<path d="M6 3h9l4 4v14H6zM9 11h7v2H9zm0 4h7v2H9z" fill-rule="evenodd"/>',mem:'<path d="M12 3a7 7 0 0 0-4 12.7V18h8v-2.3A7 7 0 0 0 12 3zM9 19h6v2H9z"/>',words:'<path d="M4 4h6a2 2 0 0 1 2 2 2 2 0 0 1 2-2h6v15h-6a2 2 0 0 0-2 2 2 2 0 0 0-2-2H4z"/>',more:'<path d="M9 3h6v2h-1v4l5 9a2 2 0 0 1-2 3H7a2 2 0 0 1-2-3l5-9V5H9z"/>'};
+const tabs=cur=>`<nav class="tabs">${[['path','Учёба'],['work','Моя работа'],['mem','Запомнить'],['more','Ещё']].map(([id,t])=>`<a href="#${id}" class="${cur===id?'on':''}"${cur===id?' aria-current="page"':''}><svg viewBox="0 0 24 24">${ICONS[id]}</svg>${t}</a>`).join('')}</nav>`;
 const head=(title,back)=>`<header>${back?`<a class="back" href="#${back}" aria-label="Назад">‹</a>`:''}<h1>${title}</h1></header>`;
-function view(html,tab){app.className=tab?'with-tabs':'';app.innerHTML=html+(tab?tabs(tab):'');window.scrollTo(0,0)}
+function view(html,tab){app.className=tab?'with-tabs':'';app.innerHTML=html+(tab?tabs(tab):'');if(tab==='work')linkTerms(app.querySelector('main'));window.scrollTo(0,0)}
 const $=s=>app.querySelector(s),$$=s=>[...app.querySelectorAll(s)];
 
 /* ---- вариант ---- */
@@ -27,13 +27,14 @@ function chooseVariant(){
 
 /* ---- учёба ---- */
 const COLORS=[['#58cc02','#46a302'],['#1cb0f6','#1590cc'],['#a560e8','#8546c4'],['#ff9600','#d97f00']];
-const stepColor=i=>COLORS[i<3?0:i<6?1:i<8?2:3];
+const stepColor=i=>COLORS[i<4?0:i<8?1:i<10?2:3];
 function pathScreen(){
   const n=STEPS.filter(s=>db.step[s.id]).length,k=STEPS.findIndex(s=>!db.step[s.id]),cur=STEPS[k];
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   view(`<header class="home"><h1>Матстат</h1><a href="#variant" class="chip">Вариант ${db.v}</a></header>
   <main><div class="hero">${mascot(n?'happy':'ok',72)}<div><b>${cur?(n?`Пройдено ${n} из ${STEPS.length}`:'Начнём с самого начала'):'Все темы пройдены!'}</b><div class="prog"><i style="width:${n/STEPS.length*100}%"></i></div></div></div>
   ${cur?`<a class="btn big green" href="#step/${cur.id}">${n?'Продолжить':'Начать'}: ${cur.t}</a>`:'<a class="btn big green" href="#start/final">Репетиция защиты</a>'}
+  ${memDue(db.v).length?`<a class="btn big" href="#mem">Запомнить: ${memDue(db.v).length}</a>`:''}
   <div class="steps">${STEPS.map((s,i)=>`<a class="stepr ${db.step[s.id]?'done':''} ${i===k?'cur':''}" href="#step/${s.id}" style="--c:${stepColor(i)[0]};--d:${stepColor(i)[1]}"><i>${db.step[s.id]?'✓':i+1}</i><span><b>${s.t}</b><small>${s.s}</small></span></a>`).join('')}</div>
   ${standalone?'':`<details><summary>Поставить на главный экран</summary><p><b>iPhone:</b> открой в Safari, нажми «Поделиться», потом «На экран Домой».</p><p><b>Android:</b> открой в Chrome, меню ⋮, «Добавить на главный экран».</p></details>`}</main>`,'path');
 }
@@ -41,12 +42,13 @@ function pathScreen(){
 /* тема: одна карточка на экран, потом вопросы */
 function stepScreen(id){
   const i=STEPS.findIndex(s=>s.id===id);if(i<0)return go('path');
-  const st=STEPS[i],cards=cardsOf(st,db.v);let n=0;
+  const st=STEPS[i],cards=cardsOf(st,db.v);let n=Math.min(db.pos[id]||0,cards.length-1);
   const show=()=>{
-    const [tag,title,html]=cards[n],last=n===cards.length-1;
+    const [tag,title,html]=cards[n],last=n===cards.length-1;db.pos[id]=n;persist();
     view(`<div class="lhead"><a href="#path" class="x" aria-label="Закрыть">✕</a><div class="prog"><i style="width:${(n+1)/cards.length*100}%"></i></div><small class="mute">${n+1}/${cards.length}</small></div>
     <main class="read"><small class="tag">${tag}</small><h2>${title}</h2>${html}</main>
     <div class="foot two">${n?'<button class="btn big" id="bk">Назад</button>':''}<button class="btn big green" id="fw">${last?'К вопросам':'Дальше'}</button></div>`);
+    linkTerms($('.read'));if(!db.seenTip&&$('.term')){$('.read').insertAdjacentHTML('beforeend','<p class="mute">Подчёркнутые слова можно нажимать, там объяснение.</p>');if(n)db.seenTip=1}
     $('.read').style.paddingBottom=$('.foot').offsetHeight+20+'px';
     if(n)$('#bk').onclick=()=>{n--;show()};
     $('#fw').onclick=()=>{if(last){session=stepSession(st);go('run')}else{n++;show()}};
@@ -57,11 +59,11 @@ function stepSession(st){const q=quizOf(st,db.v).map(make);return{l:{id:st.id,t:
 
 /* ---- практика ---- */
 function moreScreen(){
-  view(`${head('Практика')}<main><p>Здесь задания труднее. Сначала пройди темы в «Учёбе».</p>
+  view(`${head('Ещё')}<main><a class="card row2" href="#words"><b>Все слова</b><small>каждый термин простыми словами</small></a><h3>Задания труднее</h3><p>Сначала пройди темы в «Учёбе».</p>
   <h3>Покрутить руками</h3>${LABS.map(l=>`<a class="card row2" href="#lab/${l.id}"><b>${l.t}</b><small>${l.s}</small></a>`).join('')}
   ${UNITS.map(u=>`<h3>${u.t}</h3>${u.l.map(l=>`<a class="card row2" href="#start/${l.id}"><b>${l.t}</b><small>${db.done[l.id]!=null?`лучший результат ${db.done[l.id]} %`:'ещё не пройдено'}</small></a>`).join('')}`).join('')}</main>`,'more');
 }
-function wordsScreen(){view(`${head('Слова')}<main>${GLOSS.map(([a,b])=>`<div class="word"><b>${a}</b><span>${b}</span></div>`).join('')}</main>`,'words')}
+function wordsScreen(){view(`${head('Все слова','more')}<main>${GLOSS.map(([a,b])=>`<div class="word"><b>${a}</b><span>${b}</span></div>`).join('')}</main>`,'more')}
 
 function startScreen(id){
   const l=LESSONS.find(x=>x.id===id);if(!l)return go('path');
@@ -95,7 +97,7 @@ function verdict(ok,html,item){
   else if((item.tries||0)<2){const n=item.g?make(item.g):item;n.tries=(item.tries||0)+1;s.queue.push(n)}
   else s.done++;
   const f=$('#foot');f.className='foot '+(ok?'ok':'no');
-  f.innerHTML=`<div class="fb" role="status"><b>${ok?pick(['Отлично!','Верно!','Именно так!']):'Пока нет'}</b>${html}</div><button class="btn big ${ok?'green':'red'}" id="nx">Дальше</button>`;
+  f.innerHTML=`<div class="fb" role="status"><b>${ok?pick(['Отлично!','Верно!','Именно так!']):'Пока нет'}</b>${html}</div><button class="btn big ${ok?'green':'red'}" id="nx">Дальше</button>`;linkTerms(f.querySelector('.fb'));
   $$('.lesson button,.lesson input').forEach(e=>e.disabled=true);
   $('.lesson').style.paddingBottom=f.offsetHeight+16+'px';
   $('#nx').onclick=step;
@@ -158,11 +160,11 @@ function finish(){
 
 function stepDone(){
   const s=session,st=s.l.step,nx=STEPS[STEPS.indexOf(st)+1];
-  db.step[st.id]=1;db.xp+=s.xp;persist();session=null;
+  db.step[st.id]=1;db.pos[st.id]=0;db.xp+=s.xp;persist();session=null;
   view(`<main class="center">${mascot('happy',150)}<h2>Тема пройдена!</h2><p>С первого раза верно: ${s.first} из ${s.total}.</p>
   ${nx?`<a class="btn big green" href="#step/${nx.id}">Дальше: ${nx.t}</a>`:'<a class="btn big green" href="#start/final">Репетиция защиты</a>'}
-  <button class="btn big" id="again">Ещё раз вопросы</button><a class="btn big" href="#path">Ко всем темам</a></main>`);
-  $('#again').onclick=()=>{session=stepSession(st);step()};
+  <button class="btn big" id="mm">Запомнить: ${QA[st.id](db.v).length} по этой теме</button><button class="btn big" id="again">Ещё раз вопросы</button><a class="btn big" href="#path">Ко всем темам</a></main>`);
+  $('#again').onclick=()=>{session=stepSession(st);step()};$('#mm').onclick=()=>memRun(memAll(db.v).filter(c=>c.step===st.id));
 }
 
 /* ---- опыты ---- */
@@ -188,7 +190,7 @@ function render(){
   if(r!=='run')session=null;
   if(!db.v||r==='variant')return chooseVariant();
   if(r==='run')return session?step():go('path');
-  ({step:()=>stepScreen(id),more:moreScreen,words:wordsScreen,lab:()=>labScreen(id),work:workScreen,start:()=>startScreen(id)}[r]||pathScreen)();
+  ({step:()=>stepScreen(id),more:moreScreen,words:wordsScreen,mem:memScreen,lab:()=>labScreen(id),work:workScreen,start:()=>startScreen(id)}[r]||pathScreen)();
 }
 addEventListener('hashchange',render);
 render();
