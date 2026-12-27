@@ -3,6 +3,7 @@ const app=document.getElementById('app');
 const KEY='matstat2';
 let db={v:null,done:{},xp:0,step:{},mem:{},pos:{}};
 try{db=Object.assign(db,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+if(db.ver!==8){db.pos={};db.ver=8}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
 const LESSONS=UNITS.flatMap(u=>u.l.map(l=>Object.assign(l,{u})));
 let session=null;
