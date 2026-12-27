@@ -189,9 +189,9 @@ const UNITS=[
  {id:'corr',t:'Корреляция',ic:'r',kb:'corr',gen:()=>corr},
  {id:'reg',t:'Регрессия',ic:'ŷ',kb:'reg',gen:()=>reg}]},
 {t:'Защита',c:'#ff9600',d:'#d97f00',l:[
- {id:'method',t:'Какой метод?',ic:'⚑',gen:()=>method},
+ {id:'method',t:'Какой метод?',ic:'⚑',kb:'choose',gen:()=>method},
  {id:'calc',t:'У доски',ic:'∑',gen:calcs,n:5},
- {id:'def',t:'Своими словами',ic:'❝',gen:defense,n:9,ordered:true},
+ {id:'def',t:'Своими словами',ic:'❝',kb:'tell',gen:defense,n:9,ordered:true},
  {id:'final',t:'Финал',ic:'★',boss:true}]}
 ];
 
@@ -205,5 +205,6 @@ function build(lesson,v){
     return shuffle(qs.concat(extra));
   }
   const g=lesson.gen(v),n=lesson.n||Math.min(8,g.length);
-  return (lesson.ordered?g:shuffle(g)).slice(0,n).map(make);
+  const q=(lesson.ordered?g:shuffle(g)).slice(0,n).map(make),w={c:0,n:1,e:2};
+  return lesson.ordered?q:q.sort((a,b)=>w[a.t]-w[b.t]); // от простого к рассказу своими словами
 }

@@ -1,7 +1,7 @@
 "use strict";
 const app=document.getElementById('app');
 const KEY='matstat2';
-let db={v:null,done:{},xp:0,read:{}};
+let db={v:null,done:{},xp:0,read2:{}};
 try{db=Object.assign(db,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
 const ARTS=KB.flatMap(s=>s[1]);
@@ -43,19 +43,28 @@ function startScreen(id){
   const text=l.boss?'Это репетиция защиты: 12 заданий и 3 жизни. Отвечай так, будто перед тобой преподаватель.'
     :l.id==='def'?'Здесь нет вариантов ответа. Говори вслух своими словами, потом честно отметь, что прозвучало.'
     :l.id==='calc'?'Считаем руками с новыми числами. Возьми бумагу и калькулятор.'
-    :'Не угадывай: перед ответом скажи себе, почему именно так.';
+    :l.kb&&!db.read2[l.kb]?'Сначала прочитай короткое объяснение, без него вопросы покажутся странными.':'Не угадывай: скажи себе, почему именно так. Забыл слово? Нажми «Слова».';
   view(`${head(l.t,'path')}<main class="center">${bubble(text)}
-  ${l.kb?`<a class="btn big" href="#base/${l.kb}">Сначала прочитать</a>`:''}
-  <button class="btn big green" id="go">Начать урок</button></main>`);
+  ${l.kb?`<a class="btn big ${db.read2[l.kb]?'':'green'}" href="#base/${l.kb}">${db.read2[l.kb]?'Перечитать тему':'Сначала разобраться в теме'}</a>`:''}
+  <button class="btn big ${l.kb&&!db.read2[l.kb]?'':'green'}" id="go">Начать урок</button></main>`);
   $('#go').onclick=()=>{session=newSession(l);go('run')};
 }
+
+/* ---- словарик поверх экрана ---- */
+function gloss(){
+  const d=document.createElement('dialog');d.className='gloss';
+  d.innerHTML=`<div class="gh"><b>Словарик</b><button class="btn" data-x>Закрыть</button></div>${GLOSS.map(([a,b])=>`<p><b>${a}</b>: ${b}</p>`).join('')}`;
+  document.body.append(d);d.querySelector('[data-x]').onclick=()=>d.close();d.onclick=e=>{if(e.target===d)d.close()};d.onclose=()=>d.remove();d.showModal();
+}
+addEventListener('hashchange',()=>document.querySelectorAll('dialog').forEach(d=>d.close()));
 
 /* ---- урок ---- */
 function newSession(l){const q=build(l,db.v);return{l,queue:q,total:q.length,done:0,first:0,lives:3,xp:0}}
 function frame(body,btn){
   const s=session;
-  view(`<div class="lhead"><a href="#path" class="x" aria-label="Выйти">✕</a><div class="prog"><i style="width:${s.done/s.total*100}%"></i></div>${s.l.boss?`<span class="hearts">♥ ${s.lives}</span>`:''}</div>
+  view(`<div class="lhead"><a href="#path" class="x" aria-label="Выйти">✕</a><div class="prog"><i style="width:${s.done/s.total*100}%"></i></div>${s.l.boss?`<span class="hearts">♥ ${s.lives}</span>`:''}<button class="chip" id="gl">Слова</button></div>
   <main class="lesson">${body}</main><div class="foot" id="foot">${btn}</div>`);
+  $('#gl').onclick=gloss;
 }
 function verdict(ok,html,item){
   const s=session,boss=s.l.boss;
@@ -127,15 +136,32 @@ function finish(){
 
 /* ---- база ---- */
 function baseScreen(){
-  view(`${head('База')}<main>${bubble('Читай по порядку: каждая тема объясняет, зачем метод нужен и как думать.')}
+  view(`${head('База')}<main>${bubble('Начни с первой темы и иди сверху вниз. Всё с нуля, по одной мысли за раз.')}
   <a class="card row2" href="#work"><b>Моя работа: что и зачем делалось</b><small>ИДЗ-1 и ИДЗ-2 по шагам</small></a>
-  ${KB.map(([sec,a])=>`<h3>${sec}</h3>${a.map(x=>`<a class="card row2" href="#base/${x.id}"><b>${x.t}${db.read[x.id]?' <span class="ok-t">✓</span>':''}</b><small>${x.s}</small></a>`).join('')}`).join('')}</main>`,'base');
+  <button class="btn big" id="gl">Словарик: что значит слово</button>
+  ${KB.map(([sec,a])=>`<h3>${sec}</h3>${a.map(x=>`<a class="card row2" href="#base/${x.id}"><b>${x.t}${db.read2[x.id]?' <span class="ok-t">✓</span>':''}</b><small>${x.s}</small></a>`).join('')}`).join('')}</main>`,'base');$('#gl').onclick=gloss;
 }
 function article(id){
   const i=ARTS.findIndex(a=>a.id===id);if(i<0)return go('base');
-  const a=ARTS[i],nx=ARTS[i+1];db.read[id]=true;persist();
-  view(`${head(a.t,'base')}<main class="read">${typeof a.h==='function'?a.h(db.v):a.h}
-  ${nx?`<a class="btn big green" href="#base/${nx.id}">Дальше: ${nx.t}</a>`:'<a class="btn big green" href="#path">К урокам</a>'}</main>`,'base');
+  const a=ARTS[i],nx=ARTS[i+1],cards=typeof a.h==='function'?a.h(db.v):a.h,l=LESSONS.find(x=>x.kb===id);
+  view(`${head(a.t,'base')}<div class="prog thin"><i id="ap"></i></div><main class="read" id="cs"></main><div id="an"></div>`,'base');
+  let n=0;
+  const end=()=>{db.read2[id]=true;persist();
+    $('#an').innerHTML=(l?`<a class="btn big green" href="#start/${l.id}">Закрепить в уроке</a>`:'')+(nx?`<a class="btn big${l?'':' green'}" href="#base/${nx.id}">Дальше: ${nx.t}</a>`:`<a class="btn big" href="#path">К урокам</a>`)};
+  const add=scroll=>{
+    const c=cards[n++],d=document.createElement('section');d.className='step';$('#cs').append(d);$('#ap').style.width=n/cards.length*100+'%';
+    const after=()=>{if(n>=cards.length)end();else{$('#an').innerHTML='<button class="btn big green" id="more">Понятно, дальше</button>';$('#more').onclick=()=>add(true)}};
+    if(typeof c==='string'){d.innerHTML=c;after()}
+    else{
+      d.innerHTML=`<small class="tag">Проверь себя</small><p><b>${c.q}</b></p>${c.o.map(o=>`<button class="opt">${o}</button>`).join('')}<div role="status"></div>`;
+      $('#an').innerHTML='';
+      const bs=[...d.querySelectorAll('.opt')];
+      bs.forEach((b,k)=>b.onclick=()=>{bs.forEach(x=>x.disabled=true);bs[c.ok].classList.add('right');if(k!==c.ok)b.classList.add('wrong');
+        d.querySelector('[role=status]').innerHTML=`<div class="${k===c.ok?'ex':'warn'}"><b>${k===c.ok?'Да!':'Не совсем.'}</b> ${c.why}</div>`;if(!db.read2[id])after()});
+    }
+    if(scroll)window.scrollTo({top:d.offsetTop-90,behavior:'smooth'});
+  };
+  if(db.read2[id]){while(n<cards.length)add();end()}else add();
 }
 
 /* ---- опыты ---- */
@@ -150,17 +176,19 @@ function labScreen(id){
 /* ---- моя работа ---- */
 function workScreen(){
   const v=db.v;
-  const s=(t,why,got,mean)=>`<details class="ask"><summary>${t}</summary><p><b>Зачем:</b> ${why}</p><p><b>Что вышло:</b> ${got}</p><p><b>Что это значит:</b> ${mean}</p></details>`;
-  view(`${head('Моя работа')}<main><p class="mute">Вариант ${v}. На каждом шаге сначала сам скажи «зачем», потом открывай.</p><h3>ИДЗ-1: состояние (X) и сложность (Y), 24 человека, α = 0,05</h3>
-  ${s('1. Числовые характеристики','понять, где середина и насколько люди различаются.','средние 5,96 и 6,81; медиана и мода 7; s = 2,93 и 1,41; V = 49,1 % и 20,6 %; 95 % интервалы 4,72 – 7,19 и 6,22 – 7,41.','типичная оценка одна и та же, но состояние у людей разное, а сложность оценивают похоже.')}
-  ${s('2. Нормальность','следующие критерии рассчитаны на нормальные данные.',(v===21?'JB = 1,74 и 0,25, оба меньше 5,99':'W = 0,929 и 0,957, p = 0,094 и 0,377')+'; доли по трём сигмам близки к 68, 95, 99,7.','H₀ о нормальности не отвергается. Это приближение: выборка мала, оценки целые.')}
-  ${s('3. Равенство дисперсий','проверить, одинаков ли разброс двух оценок.','F = 8,563 / 1,974 = 4,34 при критическом 2,31'+(v===21?'.':'; Левене: F = 7,54, p = 0,009.'),'равенство не подтверждается. Оговорка: выборки парные, а критерий рассчитан на независимые.')}
-  ${s('4. Корреляция','узнать, связаны ли оценки.','r = 0,558; '+(v===21?'критический r = 0,404':'t = 3,16 при критическом 2,07')+'; Спирмен 0,595.','прямая заметная значимая связь. Причину она не доказывает.')}
-  ${s('5. Регрессия','описать связь уравнением.','ŷ = 5,215 + 0,268x; R² = 0,312; F = 9,97 > 4,30; ошибка 1,19 балла.','+1 балл состояния в среднем даёт +0,27 балла сложности. Прогноз по человеку неточный.')}
-  ${s('6. Выводы и решение','перевести числа на язык руководителя.','7 из 24 (№ 4, 6, 9, 19, 20, 23, 24) оценили состояние в 4 и ниже.','сложность не менять, поговорить с этими людьми и помочь, через 1–2 месяца повторить опрос.')}
-  <h3>ИДЗ-2: сравнение средних</h3>
-  ${s('Задача 1','выяснить, различаются ли средние 34 и 31 (n = 8 и 12).','F = 1,36 < 4,71; общая дисперсия 26,89; t = 1,27; t кр.(18) = 2,10.','различие незначимо: может быть случайным.')}
-  ${s('Задача 2','выяснить, различаются ли средние 36,67 и 27,67 (n = 6 и 6).','общая дисперсия 38,27; t = 2,52; t кр.(10) = 2,23.','средние различаются значимо.')}
+  const s=(t,ask,did,mean,kb)=>`<details class="ask"><summary>${t}</summary><p><b>Какой был вопрос:</b> ${ask}</p><p><b>Что сделали:</b> ${did}</p><p><b>Что это значит:</b> ${mean}</p><p><a class="lnk" href="#base/${kb}">Не понимаю, объясни тему</a></p></details>`;
+  view(`${head('Моя работа')}<main><p class="mute">Вариант ${v}. Прочитай название шага, попробуй объяснить сам и потом открой.</p>
+  <a class="card row2" href="#base/tell"><b>Как рассказать работу</b><small>план и пример рассказа</small></a>
+  <h3>ИДЗ-1</h3>
+  ${s('1. Числовые характеристики','какая оценка типичная и насколько люди разные?','нашли средние 5,96 и 6,81, медиану и моду 7 и 7, отклонения s = 2,93 и 1,41, вариацию 49 % и 21 %.','обычная оценка в обоих случаях 7. Но состояние у всех разное, а сложность оценивают похоже.','center')}
+  ${s('2. Нормальность','похожи ли данные на колокол? Без этого нельзя применять следующие методы.',(v===21?'посчитали JB: 1,74 и 0,25, порог 5,99':'посчитали W: 0,929 и 0,957, порог 0,916; p = 0,094 и 0,377')+'. Сверили с правилом трёх сигм.','похожи, H₀ не отвергаем. Но приближённо: людей мало, оценки целые.','norm')}
+  ${s('3. Равенство дисперсий','одинаково ли сильно различаются ответы про состояние и про сложность?','поделили большую дисперсию на меньшую: 8,563 / 1,974 = 4,34. Порог 2,31.'+(v===21?'':' Левене подтвердил: p = 0,009.'),'нет, не одинаково. Состояние «скачет» намного сильнее. Оговорка: оценки ставили одни и те же люди, а критерий придуман для разных групп.','var')}
+  ${s('4. Корреляция','связаны ли две оценки?','посчитали r = 0,558 и проверили, не случайно ли: '+(v===21?'порог 0,404':'t = 3,16, порог 2,07')+'. Спирмен дал 0,595.','связаны. Кому лучше, тот в среднем и сложность ставит выше. Связь заметная, не случайная. Что чему причина, неизвестно.','corr')}
+  ${s('5. Регрессия','на сколько меняется сложность, когда меняется состояние?','провели прямую ŷ = 5,215 + 0,268x. R² = 0,312, F = 9,97 при пороге 4,30.','плюс 1 балл состояния это в среднем плюс 0,27 балла сложности. Прямая объясняет только 31 % различий, для одного человека прогноз слабый.','reg')}
+  ${s('6. Решение','что посоветовать руководителю?','нашли тех, кто оценил состояние на 4 и ниже: 7 человек из 24 (№ 4, 6, 9, 19, 20, 23, 24).','сложность не трогать: данные не говорят, что она вредит. Помочь этим семерым и через 1–2 месяца повторить опрос.','tell')}
+  <h3>ИДЗ-2</h3>
+  ${s('Задача 1','средние 34 и 31 правда разные?','проверили разброс (F = 1,36, порог 4,71, одинаковый), нашли общий 26,89 и t = 1,27. Порог 2,10.','не доказано: такая разница легко выходит случайно.','student')}
+  ${s('Задача 2','средние 36,67 и 27,67 правда разные?','общий разброс 38,27, t = 2,52. Порог 2,23.','да, различаются: для случайности разница великовата.','student')}
   <a class="btn big green" href="#start/def">Потренироваться говорить</a></main>`,'work');
 }
 
