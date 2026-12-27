@@ -147,3 +147,9 @@ table.small{font-size:.88rem}table.small td,table.small th{padding:5px 6px}
 .foot.two{display:flex;gap:10px}
 .foot.two .btn{flex:1}.foot.two #fw{flex:2}
 .word{border-bottom:2px solid var(--line);padding:12px 0}.word b,.word span{display:block}
+.where{color:var(--mute);font-size:.9rem;margin:0 0 10px!important}
+.pair{margin:14px 0}
+blockquote{margin:0;background:#fff;color:#222;border:1px solid #ccc;border-radius:4px;box-shadow:0 2px 5px rgba(0,0,0,.12);padding:10px 14px;font:400 1rem/1.45 "Times New Roman",Times,serif}
+.pair p{margin:8px 0 0!important}
+.pic{display:block;width:100%;background:#fff;border:1px solid #ccc;border-radius:4px}
+h4{margin:18px 0 6px;font-weight:900}
