@@ -177,21 +177,21 @@ v===21?()=>{let x,y,r;do{x=[1,2,3,4,5].map(()=>rnd(1,9));y=x.map(a=>Math.max(0,M
 /* ---- дорожка ---- */
 const UNITS=[
 {t:'Описываем данные',c:'#58cc02',d:'#46a302',l:[
- {id:'center',t:'Середина',ic:'◎',kb:'center',gen:()=>center},
+ {id:'center',t:'Середина',ic:'◎',kb:'mean',gen:()=>center},
  {id:'spread',t:'Разброс',ic:'⇔',kb:'spread',gen:()=>spread},
- {id:'shape',t:'Форма',ic:'∿',kb:'shape',gen:()=>shape}]},
+ {id:'shape',t:'Форма',ic:'∿',kb:'norm',gen:()=>shape}]},
 {t:'Проверяем гипотезы',c:'#1cb0f6',d:'#1590cc',l:[
- {id:'logic',t:'Логика',ic:'?',kb:'hyp',gen:()=>logic},
+ {id:'logic',t:'Логика',ic:'?',kb:'test',gen:()=>logic},
  {id:'norm',t:'Нормальность',ic:'∩',kb:'norm',gen:norm},
- {id:'var',t:'Дисперсии',ic:'F',kb:'var',gen:vari},
- {id:'t',t:'Средние',ic:'t',kb:'student',gen:()=>tmean}]},
+ {id:'var',t:'Дисперсии',ic:'F',kb:'f',gen:vari},
+ {id:'t',t:'Средние',ic:'t',kb:'t',gen:()=>tmean}]},
 {t:'Ищем связь',c:'#a560e8',d:'#8546c4',l:[
- {id:'corr',t:'Корреляция',ic:'r',kb:'corr',gen:()=>corr},
- {id:'reg',t:'Регрессия',ic:'ŷ',kb:'reg',gen:()=>reg}]},
+ {id:'corr',t:'Корреляция',ic:'r',kb:'r',gen:()=>corr},
+ {id:'reg',t:'Регрессия',ic:'ŷ',kb:'line',gen:()=>reg}]},
 {t:'Защита',c:'#ff9600',d:'#d97f00',l:[
- {id:'method',t:'Какой метод?',ic:'⚑',kb:'choose',gen:()=>method},
+ {id:'method',t:'Какой метод?',ic:'⚑',gen:()=>method},
  {id:'calc',t:'У доски',ic:'∑',gen:calcs,n:5},
- {id:'def',t:'Своими словами',ic:'❝',kb:'tell',gen:defense,n:9,ordered:true},
+ {id:'def',t:'Своими словами',ic:'❝',kb:'say',gen:defense,n:9,ordered:true},
  {id:'final',t:'Финал',ic:'★',boss:true}]}
 ];
 

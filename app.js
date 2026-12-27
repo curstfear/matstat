@@ -1,10 +1,9 @@
 "use strict";
 const app=document.getElementById('app');
 const KEY='matstat2';
-let db={v:null,done:{},xp:0,read2:{}};
+let db={v:null,done:{},xp:0,step:{}};
 try{db=Object.assign(db,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
-const ARTS=KB.flatMap(s=>s[1]);
 const LESSONS=UNITS.flatMap(u=>u.l.map(l=>Object.assign(l,{u})));
 let session=null;
 
@@ -12,41 +11,63 @@ let session=null;
 const mascot=(mood='ok',size=90)=>`<svg class="mascot" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="93" rx="34" ry="4" fill="#000" opacity=".1"/><path d="M8 82C24 82 27 14 50 14S76 82 92 82Q95 90 86 90H14Q5 90 8 82Z" fill="#ce82ff"/><circle cx="41" cy="48" r="8" fill="#fff"/><circle cx="59" cy="48" r="8" fill="#fff"/><circle cx="42" cy="${mood==='sad'?51:49}" r="4" fill="#3c3c3c"/><circle cx="58" cy="${mood==='sad'?51:49}" r="4" fill="#3c3c3c"/><path d="${mood==='sad'?'M42 70Q50 62 58 70':mood==='happy'?'M40 61Q50 76 60 61Z':'M43 63Q50 70 57 63'}" fill="${mood==='happy'?'#3c3c3c':'none'}" stroke="#3c3c3c" stroke-width="3" stroke-linecap="round"/></svg>`;
 const bubble=(t,mood)=>`<div class="talk">${mascot(mood,84)}<div class="bubble">${t}</div></div>`;
 
-const ICONS={path:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',base:'<path d="M4 4h6a2 2 0 0 1 2 2 2 2 0 0 1 2-2h6v15h-6a2 2 0 0 0-2 2 2 2 0 0 0-2-2H4z"/>',labs:'<path d="M9 3h6v2h-1v4l5 9a2 2 0 0 1-2 3H7a2 2 0 0 1-2-3l5-9V5H9z"/>',work:'<path d="M6 3h9l4 4v14H6zM9 11h7v2H9zm0 4h7v2H9z" fill-rule="evenodd"/>'};
-const tabs=cur=>`<nav class="tabs">${[['path','Путь'],['base','База'],['labs','Опыты'],['work','Работа']].map(([id,t])=>`<a href="#${id}" class="${cur===id?'on':''}"${cur===id?' aria-current="page"':''}><svg viewBox="0 0 24 24">${ICONS[id]}</svg>${t}</a>`).join('')}</nav>`;
+const ICONS={path:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',work:'<path d="M6 3h9l4 4v14H6zM9 11h7v2H9zm0 4h7v2H9z" fill-rule="evenodd"/>',words:'<path d="M4 4h6a2 2 0 0 1 2 2 2 2 0 0 1 2-2h6v15h-6a2 2 0 0 0-2 2 2 2 0 0 0-2-2H4z"/>',more:'<path d="M9 3h6v2h-1v4l5 9a2 2 0 0 1-2 3H7a2 2 0 0 1-2-3l5-9V5H9z"/>'};
+const tabs=cur=>`<nav class="tabs">${[['path','Учёба'],['work','Моя работа'],['words','Слова'],['more','Практика']].map(([id,t])=>`<a href="#${id}" class="${cur===id?'on':''}"${cur===id?' aria-current="page"':''}><svg viewBox="0 0 24 24">${ICONS[id]}</svg>${t}</a>`).join('')}</nav>`;
 const head=(title,back)=>`<header>${back?`<a class="back" href="#${back}" aria-label="Назад">‹</a>`:''}<h1>${title}</h1></header>`;
 function view(html,tab){app.className=tab?'with-tabs':'';app.innerHTML=html+(tab?tabs(tab):'');window.scrollTo(0,0)}
 const $=s=>app.querySelector(s),$$=s=>[...app.querySelectorAll(s)];
 
 /* ---- вариант ---- */
 function chooseVariant(){
-  view(`<div class="center">${bubble('Привет! Я Сигма. Чей вариант тренируем? Методы в них немного разные.','happy')}
-  <button class="btn big" data-v="17">Вариант 17</button><p class="mute">Шапиро – Уилка, Левене, r через отклонения</p>
-  <button class="btn big blue" data-v="21">Вариант 21</button><p class="mute">Жарка – Бера, r через суммы</p></div>`);
+  view(`<div class="center">${bubble('Привет! Какой у тебя вариант?','happy')}
+  <button class="btn big green" data-v="17">Вариант 17</button>
+  <button class="btn big blue" data-v="21">Вариант 21</button></div>`);
   $$('[data-v]').forEach(b=>b.onclick=()=>{db.v=+b.dataset.v;persist();go('path')});
 }
 
-/* ---- путь ---- */
+/* ---- учёба ---- */
+const COLORS=[['#58cc02','#46a302'],['#1cb0f6','#1590cc'],['#a560e8','#8546c4'],['#ff9600','#d97f00']];
+const stepColor=i=>COLORS[i<3?0:i<6?1:i<8?2:3];
 function pathScreen(){
-  const next=LESSONS.find(l=>db.done[l.id]==null),done=LESSONS.filter(l=>db.done[l.id]!=null).length;
+  const n=STEPS.filter(s=>db.step[s.id]).length,k=STEPS.findIndex(s=>!db.step[s.id]),cur=STEPS[k];
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-  let i=0;
-  view(`<div class="statbar"><a href="#variant" class="chip">Вариант ${db.v}</a><span class="chip gold">★ ${done}/${LESSONS.length}</span><span class="chip blue">⚡ ${db.xp}</span></div>
-  ${standalone?'':`<details class="install"><summary>Поставить как приложение</summary><p><b>iPhone:</b> открой в Safari, нажми «Поделиться», потом «На экран Домой».</p><p><b>Android:</b> открой в Chrome, меню ⋮, «Добавить на главный экран».</p></details>`}
-  ${UNITS.map((u,n)=>`<section style="--c:${u.c};--d:${u.d}"><div class="unit"><small>Раздел ${n+1}</small><b>${u.t}</b></div><div class="path">${u.l.map(l=>{const s=db.done[l.id],x=Math.round(Math.sin(i++*1.1)*64);
-    return`<a class="node ${s!=null?(s===100?'gold':'done'):''} ${next===l?'next':''}" href="#start/${l.id}" style="--x:${x}px">${next===l?'<em>СТАРТ</em>':''}<i>${s===100?'♛':s!=null?'✓':l.ic}</i><span>${l.t}${s!=null?` · ${s}%`:''}</span></a>`}).join('')}</div></section>`).join('')}
-  ${done===LESSONS.length?bubble('Вся дорожка пройдена. Открой «Финал» ещё раз: вопросы будут другие.','happy'):''}`,'path');
+  view(`<header class="home"><h1>Матстат</h1><a href="#variant" class="chip">Вариант ${db.v}</a></header>
+  <main><div class="hero">${mascot(n?'happy':'ok',72)}<div><b>${cur?(n?`Пройдено ${n} из ${STEPS.length}`:'Начнём с самого начала'):'Все темы пройдены!'}</b><div class="prog"><i style="width:${n/STEPS.length*100}%"></i></div></div></div>
+  ${cur?`<a class="btn big green" href="#step/${cur.id}">${n?'Продолжить':'Начать'}: ${cur.t}</a>`:'<a class="btn big green" href="#start/final">Репетиция защиты</a>'}
+  <div class="steps">${STEPS.map((s,i)=>`<a class="stepr ${db.step[s.id]?'done':''} ${i===k?'cur':''}" href="#step/${s.id}" style="--c:${stepColor(i)[0]};--d:${stepColor(i)[1]}"><i>${db.step[s.id]?'✓':i+1}</i><span><b>${s.t}</b><small>${s.s}</small></span></a>`).join('')}</div>
+  ${standalone?'':`<details><summary>Поставить на главный экран</summary><p><b>iPhone:</b> открой в Safari, нажми «Поделиться», потом «На экран Домой».</p><p><b>Android:</b> открой в Chrome, меню ⋮, «Добавить на главный экран».</p></details>`}</main>`,'path');
 }
+
+/* тема: одна карточка на экран, потом вопросы */
+function stepScreen(id){
+  const i=STEPS.findIndex(s=>s.id===id);if(i<0)return go('path');
+  const st=STEPS[i],cards=st.cards(db.v);let n=0;
+  const show=()=>{
+    const [tag,title,html]=cards[n],last=n===cards.length-1;
+    view(`<div class="lhead"><a href="#path" class="x" aria-label="Закрыть">✕</a><div class="prog"><i style="width:${(n+1)/cards.length*100}%"></i></div><small class="mute">${n+1}/${cards.length}</small></div>
+    <main class="read"><small class="tag">${tag}</small><h2>${title}</h2>${html}</main>
+    <div class="foot two">${n?'<button class="btn big" id="bk">Назад</button>':''}<button class="btn big green" id="fw">${last?'К вопросам':'Дальше'}</button></div>`);
+    $('.read').style.paddingBottom=$('.foot').offsetHeight+20+'px';
+    if(n)$('#bk').onclick=()=>{n--;show()};
+    $('#fw').onclick=()=>{if(last){session=stepSession(st);go('run')}else{n++;show()}};
+  };
+  show();
+}
+function stepSession(st){const q=st.quiz(db.v).map(make);return{l:{id:st.id,t:st.t,step:st},queue:q,total:q.length,done:0,first:0,lives:3,xp:0}}
+
+/* ---- практика ---- */
+function moreScreen(){
+  view(`${head('Практика')}<main><p>Здесь задания труднее. Сначала пройди темы в «Учёбе».</p>
+  <h3>Покрутить руками</h3>${LABS.map(l=>`<a class="card row2" href="#lab/${l.id}"><b>${l.t}</b><small>${l.s}</small></a>`).join('')}
+  ${UNITS.map(u=>`<h3>${u.t}</h3>${u.l.map(l=>`<a class="card row2" href="#start/${l.id}"><b>${l.t}</b><small>${db.done[l.id]!=null?`лучший результат ${db.done[l.id]} %`:'ещё не пройдено'}</small></a>`).join('')}`).join('')}</main>`,'more');
+}
+function wordsScreen(){view(`${head('Слова')}<main>${GLOSS.map(([a,b])=>`<div class="word"><b>${a}</b><span>${b}</span></div>`).join('')}</main>`,'words')}
 
 function startScreen(id){
   const l=LESSONS.find(x=>x.id===id);if(!l)return go('path');
-  const text=l.boss?'Это репетиция защиты: 12 заданий и 3 жизни. Отвечай так, будто перед тобой преподаватель.'
-    :l.id==='def'?'Здесь нет вариантов ответа. Говори вслух своими словами, потом честно отметь, что прозвучало.'
-    :l.id==='calc'?'Считаем руками с новыми числами. Возьми бумагу и калькулятор.'
-    :l.kb&&!db.read2[l.kb]?'Сначала прочитай короткое объяснение, без него вопросы покажутся странными.':'Не угадывай: скажи себе, почему именно так. Забыл слово? Нажми «Слова».';
-  view(`${head(l.t,'path')}<main class="center">${bubble(text)}
-  ${l.kb?`<a class="btn big ${db.read2[l.kb]?'':'green'}" href="#base/${l.kb}">${db.read2[l.kb]?'Перечитать тему':'Сначала разобраться в теме'}</a>`:''}
-  <button class="btn big ${l.kb&&!db.read2[l.kb]?'':'green'}" id="go">Начать урок</button></main>`);
+  const text=l.boss?'Репетиция защиты: 12 заданий и 3 жизни.':l.id==='def'?'Отвечай вслух, потом отметь, что прозвучало.':l.id==='calc'?'Возьми бумагу и калькулятор.':'Задания труднее, чем в «Учёбе». Забыл слово? Нажми «Слова».';
+  view(`${head(l.t,'more')}<main class="center">${bubble(text)}
+  <button class="btn big green" id="go">Начать</button>${l.kb?`<a class="btn big" href="#step/${l.kb}">Повторить тему</a>`:''}</main>`);
   $('#go').onclick=()=>{session=newSession(l);go('run')};
 }
 
@@ -62,7 +83,7 @@ addEventListener('hashchange',()=>document.querySelectorAll('dialog').forEach(d=
 function newSession(l){const q=build(l,db.v);return{l,queue:q,total:q.length,done:0,first:0,lives:3,xp:0}}
 function frame(body,btn){
   const s=session;
-  view(`<div class="lhead"><a href="#path" class="x" aria-label="Выйти">✕</a><div class="prog"><i style="width:${s.done/s.total*100}%"></i></div>${s.l.boss?`<span class="hearts">♥ ${s.lives}</span>`:''}<button class="chip" id="gl">Слова</button></div>
+  view(`<div class="lhead"><a href="#${s.l.step?'path':'more'}" class="x" aria-label="Выйти">✕</a><div class="prog"><i style="width:${s.done/s.total*100}%"></i></div>${s.l.boss?`<span class="hearts">♥ ${s.lives}</span>`:''}<button class="chip" id="gl">Слова</button></div>
   <main class="lesson">${body}</main><div class="foot" id="foot">${btn}</div>`);
   $('#gl').onclick=gloss;
 }
@@ -96,9 +117,9 @@ function askChoice(it){
   };
 }
 function askOpen(it){
-  frame(`${bubble('Ответь вслух, как преподавателю.')}<h2>${it.q}</h2><div id="pts"></div>`,'<button class="btn big green" id="ok">Я ответил, показать пункты</button>');
+  frame(`<small class="tag">Ответь вслух</small><h2>${it.q}</h2><div id="pts"></div>`,'<button class="btn big green" id="ok">Показать, что нужно было сказать</button>');
   $('#ok').onclick=()=>{
-    $('#pts').innerHTML=`<p class="mute">Отметь то, что ты сказал сам:</p>${it.points.map((p,i)=>`<label class="opt check"><input type="checkbox" data-c="${i}"><span>${p}</span></label>`).join('')}`;
+    $('#pts').innerHTML=`<p class="mute">Отметь, что прозвучало в ответе:</p>${it.points.map((p,i)=>`<label class="opt check"><input type="checkbox" data-c="${i}"><span>${p}</span></label>`).join('')}`;
     $('#ok').textContent='Готово';
     $('#ok').onclick=()=>{const n=$$('[data-c]:checked').length,ok=n>=Math.ceil(it.points.length*.7);
       verdict(ok,`<p>Прозвучало ${n} из ${it.points.length}. ${ok?'':'Перечитай пропущенное и скажи ещё раз целиком.'}</p>`,Object.assign(it,{g:null}))};
@@ -106,9 +127,9 @@ function askOpen(it){
 }
 function askNum(it){
   frame(`<small class="tag">${it.title}</small><h2 class="small">${it.text}</h2>
-  ${it.steps.map((s,i)=>`<label class="num">${s[0]}<span><button class="btn sign" data-s="${i}" aria-label="Сменить знак">±</button><input id="i${i}" inputmode="decimal" autocomplete="off"></span></label>`).join('')}
+  ${it.steps.map((s,i)=>`<label class="num">${s[0]}<span>${it.plain?'':`<button class="btn sign" data-s="${i}" aria-label="Сменить знак">±</button>`}<input id="i${i}" inputmode="decimal" autocomplete="off"></span></label>`).join('')}
   ${it.reject!=null?'<p><b>Что с H₀?</b></p><div class="row"><button class="opt" data-d="1">Отвергаем</button><button class="opt" data-d="0">Не отвергаем</button></div>':''}
-  <button class="link" id="hint">Подсказать формулу</button><p id="ht" class="ex" hidden>${it.hint}</p>`,'<button class="btn big green" id="ok">Проверить</button>');
+  <button class="link" id="hint">Подсказка</button><p id="ht" class="ex" hidden>${it.hint}</p>`,'<button class="btn big green" id="ok">Проверить</button>');
   let dec=null;
   $$('[data-s]').forEach(b=>b.onclick=()=>{const e=$('#i'+b.dataset.s);e.value=/^[-−]/.test(e.value)?e.value.slice(1):'-'+e.value});
   $$('[data-d]').forEach(b=>b.onclick=()=>{dec=b.dataset.d==='1';$$('[data-d]').forEach(x=>x.classList.toggle('sel',x===b))});
@@ -123,73 +144,50 @@ function askNum(it){
   };
 }
 function finish(){
+  if(session.l.step)return stepDone();
   const s=session,pct=Math.round(s.first/s.total*100),won=s.l.boss?s.lives>0:pct>=50;
   if(won){db.done[s.l.id]=Math.max(db.done[s.l.id]||0,pct)}
   db.xp+=s.xp;persist();session=null;
   view(`<main class="center">${mascot(won?'happy':'sad',150)}<h2>${won?(s.l.boss?'Защита пройдена!':'Урок пройден!'):(s.l.boss?'Жизни кончились':'Пока не засчитано')}</h2>
   <div class="stats">${stat('С первого раза',pct+' %')}${stat('Очки',s.xp)}</div>
-  <p class="mute">${pct>=85?'Тема держится уверенно.':pct>=60?'Неплохо. Пройди ещё раз: числа будут новые.':'Прочитай тему в «Базе» и вернись.'}</p>
-  ${s.l.kb&&pct<85?`<a class="btn big" href="#base/${s.l.kb}">Открыть тему</a>`:''}
-  <button class="btn big" id="again">Ещё раз</button><a class="btn big green" href="#path">Продолжить</a></main>`);
+  <p class="mute">${pct>=85?'Тема держится уверенно.':pct>=60?'Неплохо. Пройди ещё раз: числа будут новые.':'Повтори тему и вернись.'}</p>
+  ${s.l.kb&&pct<85?`<a class="btn big" href="#step/${s.l.kb}">Повторить тему</a>`:''}
+  <button class="btn big" id="again">Ещё раз</button><a class="btn big green" href="#more">Продолжить</a></main>`);
   $('#again').onclick=()=>{session=newSession(s.l);step()};
 }
 
-/* ---- база ---- */
-function baseScreen(){
-  view(`${head('База')}<main>${bubble('Начни с первой темы и иди сверху вниз. Всё с нуля, по одной мысли за раз.')}
-  <a class="card row2" href="#work"><b>Моя работа: что и зачем делалось</b><small>ИДЗ-1 и ИДЗ-2 по шагам</small></a>
-  <button class="btn big" id="gl">Словарик: что значит слово</button>
-  ${KB.map(([sec,a])=>`<h3>${sec}</h3>${a.map(x=>`<a class="card row2" href="#base/${x.id}"><b>${x.t}${db.read2[x.id]?' <span class="ok-t">✓</span>':''}</b><small>${x.s}</small></a>`).join('')}`).join('')}</main>`,'base');$('#gl').onclick=gloss;
-}
-function article(id){
-  const i=ARTS.findIndex(a=>a.id===id);if(i<0)return go('base');
-  const a=ARTS[i],nx=ARTS[i+1],cards=typeof a.h==='function'?a.h(db.v):a.h,l=LESSONS.find(x=>x.kb===id);
-  view(`${head(a.t,'base')}<div class="prog thin"><i id="ap"></i></div><main class="read" id="cs"></main><div id="an"></div>`,'base');
-  let n=0;
-  const end=()=>{db.read2[id]=true;persist();
-    $('#an').innerHTML=(l?`<a class="btn big green" href="#start/${l.id}">Закрепить в уроке</a>`:'')+(nx?`<a class="btn big${l?'':' green'}" href="#base/${nx.id}">Дальше: ${nx.t}</a>`:`<a class="btn big" href="#path">К урокам</a>`)};
-  const add=scroll=>{
-    const c=cards[n++],d=document.createElement('section');d.className='step';$('#cs').append(d);$('#ap').style.width=n/cards.length*100+'%';
-    const after=()=>{if(n>=cards.length)end();else{$('#an').innerHTML='<button class="btn big green" id="more">Понятно, дальше</button>';$('#more').onclick=()=>add(true)}};
-    if(typeof c==='string'){d.innerHTML=c;after()}
-    else{
-      d.innerHTML=`<small class="tag">Проверь себя</small><p><b>${c.q}</b></p>${c.o.map(o=>`<button class="opt">${o}</button>`).join('')}<div role="status"></div>`;
-      $('#an').innerHTML='';
-      const bs=[...d.querySelectorAll('.opt')];
-      bs.forEach((b,k)=>b.onclick=()=>{bs.forEach(x=>x.disabled=true);bs[c.ok].classList.add('right');if(k!==c.ok)b.classList.add('wrong');
-        d.querySelector('[role=status]').innerHTML=`<div class="${k===c.ok?'ex':'warn'}"><b>${k===c.ok?'Да!':'Не совсем.'}</b> ${c.why}</div>`;if(!db.read2[id])after()});
-    }
-    if(scroll)window.scrollTo({top:d.offsetTop-90,behavior:'smooth'});
-  };
-  if(db.read2[id]){while(n<cards.length)add();end()}else add();
+function stepDone(){
+  const s=session,st=s.l.step,nx=STEPS[STEPS.indexOf(st)+1];
+  db.step[st.id]=1;db.xp+=s.xp;persist();session=null;
+  view(`<main class="center">${mascot('happy',150)}<h2>Тема пройдена!</h2><p>С первого раза верно: ${s.first} из ${s.total}.</p>
+  ${nx?`<a class="btn big green" href="#step/${nx.id}">Дальше: ${nx.t}</a>`:'<a class="btn big green" href="#start/final">Репетиция защиты</a>'}
+  <button class="btn big" id="again">Ещё раз вопросы</button><a class="btn big" href="#path">Ко всем темам</a></main>`);
+  $('#again').onclick=()=>{session=stepSession(st);step()};
 }
 
 /* ---- опыты ---- */
-function labsScreen(){
-  view(`${head('Опыты')}<main>${bubble('Покрути руками, и формулы станут понятными.','happy')}${LABS.map(l=>`<a class="card row2" href="#lab/${l.id}"><b>${l.t}</b><small>${l.s}</small></a>`).join('')}</main>`,'labs');
-}
 function labScreen(id){
-  const l=LABS.find(x=>x.id===id);if(!l)return go('labs');
-  view(`${head(l.t,'labs')}<main id="lab"></main>`,'labs');l.run($('#lab'));
+  const l=LABS.find(x=>x.id===id);if(!l)return go('more');
+  view(`${head(l.t,'more')}<main id="lab"></main>`,'more');l.run($('#lab'));
 }
 
 /* ---- моя работа ---- */
 function workScreen(){
   const v=db.v;
-  const s=(t,ask,did,mean,kb)=>`<details class="ask"><summary>${t}</summary><p><b>Какой был вопрос:</b> ${ask}</p><p><b>Что сделали:</b> ${did}</p><p><b>Что это значит:</b> ${mean}</p><p><a class="lnk" href="#base/${kb}">Не понимаю, объясни тему</a></p></details>`;
-  view(`${head('Моя работа')}<main><p class="mute">Вариант ${v}. Прочитай название шага, попробуй объяснить сам и потом открой.</p>
-  <a class="card row2" href="#base/tell"><b>Как рассказать работу</b><small>план и пример рассказа</small></a>
+  const s=(t,ask,did,mean,kb)=>`<details class="ask"><summary>${t}</summary><p><b>Какой был вопрос:</b> ${ask}</p><p><b>Что сделали:</b> ${did}</p><p><b>Что это значит:</b> ${mean}</p><p><a class="lnk" href="#step/${kb}">Открыть эту тему</a></p></details>`;
+  view(`${head('Моя работа')}<main><p class="mute">Вариант ${v}. Нажми на шаг, чтобы увидеть вопрос, расчёт и вывод.</p>
+  <a class="card row2" href="#step/say"><b>Как рассказать работу</b><small>план и пример рассказа</small></a>
   <h3>ИДЗ-1</h3>
-  ${s('1. Числовые характеристики','какая оценка типичная и насколько люди разные?','нашли средние 5,96 и 6,81, медиану и моду 7 и 7, отклонения s = 2,93 и 1,41, вариацию 49 % и 21 %.','обычная оценка в обоих случаях 7. Но состояние у всех разное, а сложность оценивают похоже.','center')}
-  ${s('2. Нормальность','похожи ли данные на колокол? Без этого нельзя применять следующие методы.',(v===21?'посчитали JB: 1,74 и 0,25, порог 5,99':'посчитали W: 0,929 и 0,957, порог 0,916; p = 0,094 и 0,377')+'. Сверили с правилом трёх сигм.','похожи, H₀ не отвергаем. Но приближённо: людей мало, оценки целые.','norm')}
-  ${s('3. Равенство дисперсий','одинаково ли сильно различаются ответы про состояние и про сложность?','поделили большую дисперсию на меньшую: 8,563 / 1,974 = 4,34. Порог 2,31.'+(v===21?'':' Левене подтвердил: p = 0,009.'),'нет, не одинаково. Состояние «скачет» намного сильнее. Оговорка: оценки ставили одни и те же люди, а критерий придуман для разных групп.','var')}
-  ${s('4. Корреляция','связаны ли две оценки?','посчитали r = 0,558 и проверили, не случайно ли: '+(v===21?'порог 0,404':'t = 3,16, порог 2,07')+'. Спирмен дал 0,595.','связаны. Кому лучше, тот в среднем и сложность ставит выше. Связь заметная, не случайная. Что чему причина, неизвестно.','corr')}
-  ${s('5. Регрессия','на сколько меняется сложность, когда меняется состояние?','провели прямую ŷ = 5,215 + 0,268x. R² = 0,312, F = 9,97 при пороге 4,30.','плюс 1 балл состояния это в среднем плюс 0,27 балла сложности. Прямая объясняет только 31 % различий, для одного человека прогноз слабый.','reg')}
-  ${s('6. Решение','что посоветовать руководителю?','нашли тех, кто оценил состояние на 4 и ниже: 7 человек из 24 (№ 4, 6, 9, 19, 20, 23, 24).','сложность не трогать: данные не говорят, что она вредит. Помочь этим семерым и через 1–2 месяца повторить опрос.','tell')}
+  ${s('1. Числовые характеристики','какая оценка типичная и насколько люди разные?','нашли средние 5,96 и 6,81, медиану и моду 7 и 7, отклонения s = 2,93 и 1,41, вариацию 49 % и 21 %.','обычная оценка в обоих случаях 7. Но состояние у всех разное, а сложность оценивают похоже.','mean')}
+  ${s('2. Нормальность','похожи ли данные на обычные (нормальные)? Следующие формулы придуманы для таких.',(v===21?'посчитали JB: 1,74 и 0,25, порог 5,99':'посчитали W: 0,929 и 0,957, порог 0,916; p = 0,094 и 0,377')+'. Сверили с правилом трёх сигм.','похожи, H₀ не отвергаем. Но приближённо: людей мало, оценки целые.','norm')}
+  ${s('3. Равенство дисперсий','одинаково ли сильно различаются ответы про состояние и про сложность?','поделили большую дисперсию на меньшую: 8,563 / 1,974 = 4,34. Порог 2,31.'+(v===21?'':' Левене подтвердил: p = 0,009.'),'нет, не одинаково. Состояние отличается намного сильнее. Оговорка: оценки ставили одни и те же люди, а критерий придуман для разных групп.','f')}
+  ${s('4. Корреляция','связаны ли две оценки?','посчитали r = 0,558 и проверили, не случайно ли: '+(v===21?'порог 0,404':'t = 3,16, порог 2,07')+'. Спирмен дал 0,595.','связаны. Кому лучше, тот в среднем и сложность ставит выше. Связь заметная, не случайная. Что чему причина, неизвестно.','r')}
+  ${s('5. Регрессия','на сколько меняется сложность, когда меняется состояние?','провели прямую ŷ = 5,215 + 0,268x. R² = 0,312, F = 9,97 при пороге 4,30.','плюс 1 балл состояния это в среднем плюс 0,27 балла сложности. Прямая объясняет только 31 % различий, для одного человека прогноз слабый.','line')}
+  ${s('6. Решение','что посоветовать руководителю?','нашли тех, кто оценил состояние на 4 и ниже: 7 человек из 24 (№ 4, 6, 9, 19, 20, 23, 24).','сложность не трогать: данные не говорят, что она вредит. Помочь этим семерым и через 1–2 месяца повторить опрос.','say')}
   <h3>ИДЗ-2</h3>
-  ${s('Задача 1','средние 34 и 31 правда разные?','проверили разброс (F = 1,36, порог 4,71, одинаковый), нашли общий 26,89 и t = 1,27. Порог 2,10.','не доказано: такая разница легко выходит случайно.','student')}
-  ${s('Задача 2','средние 36,67 и 27,67 правда разные?','общий разброс 38,27, t = 2,52. Порог 2,23.','да, различаются: для случайности разница великовата.','student')}
-  <a class="btn big green" href="#start/def">Потренироваться говорить</a></main>`,'work');
+  ${s('Задача 1','средние 34 и 31 правда разные?','проверили разброс (F = 1,36, порог 4,71, одинаковый), нашли общий 26,89 и t = 1,27. Порог 2,10.','разница могла получиться случайно, H₀ не отвергаем.','t')}
+  ${s('Задача 2','средние 36,67 и 27,67 правда разные?','общий разброс 38,27, t = 2,52. Порог 2,23.','да, различаются: t больше порога, H₀ отвергаем.','t')}
+  <a class="btn big green" href="#step/say">Потренироваться рассказывать</a></main>`,'work');
 }
 
 /* ---- маршруты ---- */
@@ -199,7 +197,7 @@ function render(){
   if(r!=='run')session=null;
   if(!db.v||r==='variant')return chooseVariant();
   if(r==='run')return session?step():go('path');
-  ({base:()=>id?article(id):baseScreen(),labs:labsScreen,lab:()=>labScreen(id),work:workScreen,start:()=>startScreen(id)}[r]||pathScreen)();
+  ({step:()=>stepScreen(id),more:moreScreen,words:wordsScreen,lab:()=>labScreen(id),work:workScreen,start:()=>startScreen(id)}[r]||pathScreen)();
 }
 addEventListener('hashchange',render);
 render();

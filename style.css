@@ -1,13 +1,13 @@
-@font-face{font-family:Nunito;font-weight:700;font-display:swap;src:url(fonts/nunito-cyrillic-700-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-@font-face{font-family:Nunito;font-weight:700;font-display:swap;src:url(fonts/nunito-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2013-2014,U+2018-201E,U+2022,U+2026,U+2212}
+@font-face{font-family:Nunito;font-weight:600;font-display:swap;src:url(fonts/nunito-cyrillic-600-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Nunito;font-weight:600;font-display:swap;src:url(fonts/nunito-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2013-2014,U+2018-201E,U+2022,U+2026,U+2212}
 @font-face{font-family:Nunito;font-weight:900;font-display:swap;src:url(fonts/nunito-cyrillic-900-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:Nunito;font-weight:900;font-display:swap;src:url(fonts/nunito-latin-900-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2013-2014,U+2018-201E,U+2022,U+2026,U+2212}
 :root{--bg:#fff;--text:#3c3c3c;--mute:#777;--line:#e5e5e5;--soft:#f7f7f7;--green:#58cc02;--greend:#46a302;--blue:#1cb0f6;--blued:#1590cc;--red:#ff4b4b;--redd:#d83c3c;--gold:#ffc800;--goldd:#d9a800;--okbg:#d7ffb8;--okt:#3f8a00;--nobg:#ffdfe0;--not:#c92a2a;--selbg:#ddf4ff}
 @media (prefers-color-scheme:dark){:root{--bg:#131f24;--text:#f1f7fb;--mute:#9fb0b8;--line:#37464f;--soft:#202f36;--okbg:#1f3b18;--okt:#93d333;--nobg:#43252a;--not:#ff7878;--selbg:#1b3848}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:700 16px/1.45 Nunito,ui-rounded,system-ui,-apple-system,sans-serif;overscroll-behavior-y:none}
-#app{max-width:600px;margin:0 auto;padding:env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:var(--text);font:600 17px/1.5 Nunito,ui-rounded,system-ui,-apple-system,sans-serif;overscroll-behavior-y:none}
+#app{max-width:600px;margin:0 auto;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
 #app.with-tabs{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 h1,h2,h3,b,.btn{font-weight:900}
 h1{font-size:1.3rem;margin:0}
@@ -121,3 +121,29 @@ button.chip{background:var(--bg);color:var(--blue)}
 dialog.gloss{border:0;border-radius:20px;background:var(--bg);color:var(--text);width:min(560px,calc(100% - 24px));max-height:80vh;padding:0 18px 18px;overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 .gh{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg);padding:14px 0 8px}
+.lhead{position:sticky;top:0;z-index:3;background:var(--bg);padding-top:calc(14px + env(safe-area-inset-top))}
+.center{padding-top:calc(16px + env(safe-area-inset-top))}
+header+.center{padding-top:16px}
+.home{justify-content:space-between}
+.home h1{font-size:1.6rem}
+.hero{display:flex;align-items:center;gap:14px}
+.hero>div{flex:1}
+.hero b{display:block;margin-bottom:8px;font-size:1.1rem}
+.steps{margin:22px 0}
+.stepr{display:flex;align-items:center;gap:16px;padding:12px;border-radius:18px;border:2px solid transparent}
+.stepr.cur{border-color:var(--line);background:var(--soft)}
+.stepr i{flex:none;width:54px;height:50px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:1.3rem;color:#fff;background:var(--c);box-shadow:0 6px 0 var(--d)}
+.stepr.done i{background:var(--gold);box-shadow:0 6px 0 var(--goldd)}
+.stepr b,.stepr small{display:block}
+.stepr small{color:var(--mute);font-size:.9rem}
+.read h2{font-size:1.5rem;margin:4px 0 12px}
+.read p{margin:12px 0}
+.read ol{padding-left:26px}
+.tag{margin-top:14px}
+.calc{background:var(--soft);border:2px solid var(--line);border-radius:14px;padding:12px;margin:12px 0;text-align:center;font-size:1.15rem}
+.hot{color:var(--red)}
+.say{background:var(--okbg);border-radius:16px;padding:14px 16px;margin:12px 0;font-size:1.08rem}
+table.small{font-size:.88rem}table.small td,table.small th{padding:5px 6px}
+.foot.two{display:flex;gap:10px}
+.foot.two .btn{flex:1}.foot.two #fw{flex:2}
+.word{border-bottom:2px solid var(--line);padding:12px 0}.word b,.word span{display:block}

@@ -54,7 +54,7 @@ const LABS=[
     q('#pl').innerHTML=`<svg viewBox="0 0 340 130">${curve(0,'#1cb0f6')}${curve(d,'#ff9600')}<line x1="0" x2="340" y1="121" y2="121" stroke="currentColor" opacity=".3"/></svg>`;
     q('#vd').textContent=nf(d);q('#vs').textContent=nf(s);q('#vn').textContent=n;
     q('#st').innerHTML=stat('t',nf(t))+stat('t кр.',nf(c))+stat('k',k);
-    const v=q('#ver');v.textContent=t>c?'Различие значимо: H₀ отвергаем':'Незначимо: может быть просто шумом';v.className='verdict '+(t>c?'ok':'no');
+    const v=q('#ver');v.textContent=t>c?'Различие значимо: H₀ отвергаем':'Незначимо: разница может быть случайной';v.className='verdict '+(t>c?'ok':'no');
   }
   el.querySelectorAll('input').forEach(i=>i.oninput=draw);draw();
 }}
