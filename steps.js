@@ -274,7 +274,7 @@ function wireDemos(root){
   root.querySelectorAll('[data-demo]').forEach(el=>{
     if(el.dataset.demo==='line'){
       el.innerHTML='<div class="dpic"></div><input type="range" min="0" max="10" step="1" value="6" aria-label="Состояние"><div class="calc"></div>';
-      const i=el.querySelector('input'),d=()=>{const x=+i.value,y=5.21483+.26814*x;el.querySelector('.dpic').innerHTML=cloud24({line:1,hi:[[x,y,'']]});el.querySelector('.calc').innerHTML=`состояние <b>${x}</b><br>5,215 + 0,268 · ${x} = <b>${nf(y)}</b>`};
+      const i=el.querySelector('input'),d=()=>{const x=+i.value,y=5.21483+.26814*x;el.querySelector('.dpic').innerHTML=cloud24({line:1,hi:[[x,y,'']]});el.querySelector('.calc').innerHTML=`состояние <b>${x}</b><br>5,215 + 0,268 · ${x} = <b>${x?nf(y):'5,215'}</b>`};
       i.oninput=d;d();
     }else{
       const A=[1,2,3,4,5,6,7,8,9],set={'−1':[A,A.map(x=>11-x),'Ровно вниз: одно растёт, другое падает.'],'0':[[2,5,8,2,8,2,5,8,5],[2,1.5,2,5,5,8,8.5,8,5],'Просто облако: связи нет.'],'0,558':[DX,DY.map(y=>(y-3)*1.3),'Это твои 24 человека: в целом вверх, но не ровно.'],'1':[A,A.map(x=>x+.5),'Ровно вверх: растут вместе.']};
