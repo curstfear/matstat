@@ -12,10 +12,10 @@ let session=null;
 const mascot=(mood='ok',size=90)=>`<svg class="mascot" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="93" rx="34" ry="4" fill="#000" opacity=".1"/><path d="M8 82C24 82 27 14 50 14S76 82 92 82Q95 90 86 90H14Q5 90 8 82Z" fill="#ce82ff"/><circle cx="41" cy="48" r="8" fill="#fff"/><circle cx="59" cy="48" r="8" fill="#fff"/><circle cx="42" cy="${mood==='sad'?51:49}" r="4" fill="#3c3c3c"/><circle cx="58" cy="${mood==='sad'?51:49}" r="4" fill="#3c3c3c"/><path d="${mood==='sad'?'M42 70Q50 62 58 70':mood==='happy'?'M40 61Q50 76 60 61Z':'M43 63Q50 70 57 63'}" fill="${mood==='happy'?'#3c3c3c':'none'}" stroke="#3c3c3c" stroke-width="3" stroke-linecap="round"/></svg>`;
 const bubble=(t,mood)=>`<div class="talk">${mascot(mood,84)}<div class="bubble">${t}</div></div>`;
 
-const ICONS={path:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',work:'<path d="M6 3h9l4 4v14H6zM9 11h7v2H9zm0 4h7v2H9z" fill-rule="evenodd"/>',mem:'<path d="M12 3a7 7 0 0 0-4 12.7V18h8v-2.3A7 7 0 0 0 12 3zM9 19h6v2H9z"/>',words:'<path d="M4 4h6a2 2 0 0 1 2 2 2 2 0 0 1 2-2h6v15h-6a2 2 0 0 0-2 2 2 2 0 0 0-2-2H4z"/>',more:'<path d="M9 3h6v2h-1v4l5 9a2 2 0 0 1-2 3H7a2 2 0 0 1-2-3l5-9V5H9z"/>'};
-const tabs=cur=>`<nav class="tabs">${[['path','Учёба'],['work','Моя работа'],['mem','Запомнить'],['more','Ещё']].map(([id,t])=>`<a href="#${id}" class="${cur===id?'on':''}"${cur===id?' aria-current="page"':''}><svg viewBox="0 0 24 24">${ICONS[id]}</svg>${t}</a>`).join('')}</nav>`;
+const ICONS={path:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',work:'<path d="M6 3h9l4 4v14H6zM9 11h7v2H9zm0 4h7v2H9z" fill-rule="evenodd"/>',mem:'<path d="M12 3a7 7 0 0 0-4 12.7V18h8v-2.3A7 7 0 0 0 12 3zM9 19h6v2H9z"/>',forms:'<path d="M5 4h14v4h-2.5V6.5H10L14 12l-4 5.5h6.5V16H19v4H5v-2l5-6-5-6z"/>',words:'<path d="M4 4h6a2 2 0 0 1 2 2 2 2 0 0 1 2-2h6v15h-6a2 2 0 0 0-2 2 2 2 0 0 0-2-2H4z"/>',more:'<path d="M9 3h6v2h-1v4l5 9a2 2 0 0 1-2 3H7a2 2 0 0 1-2-3l5-9V5H9z"/>'};
+const tabs=cur=>`<nav class="tabs">${[['path','Учёба'],['work','Работа'],['forms','Формулы'],['mem','Запомнить'],['more','Ещё']].map(([id,t])=>`<a href="#${id}" class="${cur===id?'on':''}"${cur===id?' aria-current="page"':''}><svg viewBox="0 0 24 24">${ICONS[id]}</svg>${t}</a>`).join('')}</nav>`;
 const head=(title,back)=>`<header>${back?`<a class="back" href="#${back}" aria-label="Назад">‹</a>`:''}<h1>${title}</h1></header>`;
-function view(html,tab){app.className=tab?'with-tabs':'';app.innerHTML=html+(tab?tabs(tab):'');if(tab==='work')linkTerms(app.querySelector('main'));window.scrollTo(0,0)}
+function view(html,tab){app.className=tab?'with-tabs':'';app.innerHTML=html+(tab?tabs(tab):'');if(tab==='work'||tab==='forms')app.querySelectorAll('main>details').forEach(linkTerms);window.scrollTo(0,0)}
 const $=s=>app.querySelector(s),$$=s=>[...app.querySelectorAll(s)];
 
 /* ---- вариант ---- */
@@ -86,7 +86,7 @@ addEventListener('hashchange',()=>document.querySelectorAll('dialog').forEach(d=
 function newSession(l){const q=build(l,db.v);return{l,queue:q,total:q.length,done:0,first:0,lives:3,xp:0}}
 function frame(body,btn){
   const s=session;
-  view(`<div class="lhead"><a href="#${s.l.step?'path':'more'}" class="x" aria-label="Выйти">✕</a><div class="prog"><i style="width:${s.done/s.total*100}%"></i></div>${s.l.boss?`<span class="hearts">♥ ${s.lives}</span>`:''}<button class="chip" id="gl">Слова</button></div>
+  view(`<div class="lhead"><a href="#${s.l.step?'path':s.l.form?'forms':'more'}" class="x" aria-label="Выйти">✕</a><div class="prog"><i style="width:${s.done/s.total*100}%"></i></div>${s.l.boss?`<span class="hearts">♥ ${s.lives}</span>`:''}<button class="chip" id="gl">Слова</button></div>
   <main class="lesson">${body}</main><div class="foot" id="foot">${btn}</div>`);
   $('#gl').onclick=gloss;
 }
@@ -147,7 +147,7 @@ function askNum(it){
   };
 }
 function finish(){
-  if(session.l.step)return stepDone();
+  if(session.l.step)return stepDone();if(session.l.form)return formDone();
   const s=session,pct=Math.round(s.first/s.total*100),won=s.l.boss?s.lives>0:pct>=50;
   if(won){db.done[s.l.id]=Math.max(db.done[s.l.id]||0,pct)}
   db.xp+=s.xp;persist();session=null;
@@ -191,7 +191,7 @@ function render(){
   if(r!=='run')session=null;
   if(!db.v||r==='variant')return chooseVariant();
   if(r==='run')return session?step():go('path');
-  ({step:()=>stepScreen(id),more:moreScreen,words:wordsScreen,mem:memScreen,lab:()=>labScreen(id),work:workScreen,start:()=>startScreen(id)}[r]||pathScreen)();
+  ({step:()=>stepScreen(id),more:moreScreen,words:wordsScreen,mem:memScreen,forms:formScreen,lab:()=>labScreen(id),work:workScreen,start:()=>startScreen(id)}[r]||pathScreen)();
 }
 addEventListener('hashchange',render);
 render();

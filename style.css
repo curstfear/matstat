@@ -159,3 +159,7 @@ dialog.pop{margin:auto auto calc(12px + env(safe-area-inset-bottom));padding:6px
 blockquote table{margin:0;font-family:"Times New Roman",Times,serif}
 blockquote td,blockquote th{border:1px solid #888;background:#fff;color:#222}
 .hitrow td{background:#fff3c4}
+.form summary{display:flex;align-items:center;gap:8px}.form summary::before{content:"▸";color:var(--blue)}.form[open] summary::before{content:"▾"}.form summary::-webkit-details-marker{display:none}
+.form summary small{display:block;color:var(--mute);font-weight:600}
+.qf{display:block;font-weight:600}
+.tabs a{padding:4px 1px;font-size:.68rem}
