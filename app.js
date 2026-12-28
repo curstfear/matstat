@@ -3,7 +3,7 @@ const app=document.getElementById('app');
 const KEY='matstat2';
 let db={v:null,done:{},xp:0,step:{},mem:{},pos:{}};
 try{db=Object.assign(db,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
-if(db.ver!==8){db.pos={};db.ver=8}
+if(db.ver!==9){db.pos={};Object.keys(db.mem).forEach(k=>/^(r|line)\d/.test(k)&&delete db.mem[k]);db.ver=9}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
 const LESSONS=UNITS.flatMap(u=>u.l.map(l=>Object.assign(l,{u})));
 let session=null;
@@ -28,7 +28,7 @@ function chooseVariant(){
 
 /* ---- учёба ---- */
 const COLORS=[['#58cc02','#46a302'],['#1cb0f6','#1590cc'],['#a560e8','#8546c4'],['#ff9600','#d97f00']];
-const stepColor=i=>COLORS[i<4?0:i<8?1:i<10?2:3];
+const stepColor=i=>COLORS[i<4?0:i<8?1:i<12?2:3];
 function pathScreen(){
   const n=STEPS.filter(s=>db.step[s.id]).length,k=STEPS.findIndex(s=>!db.step[s.id]),cur=STEPS[k];
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -49,7 +49,7 @@ function stepScreen(id){
     view(`<div class="lhead"><a href="#path" class="x" aria-label="Закрыть">✕</a><div class="prog"><i style="width:${(n+1)/cards.length*100}%"></i></div><small class="mute">${n+1}/${cards.length}</small></div>
     <main class="read"><small class="tag">${tag}</small><h2>${title}</h2>${html}</main>
     <div class="foot two">${n?'<button class="btn big" id="bk">Назад</button>':''}<button class="btn big green" id="fw">${last?'К вопросам':'Дальше'}</button></div>`);
-    linkTerms($('.read'));if(!db.seenTip&&$('.term')){$('.read').insertAdjacentHTML('beforeend','<p class="mute">Подчёркнутые слова можно нажимать, там объяснение.</p>');if(n)db.seenTip=1}
+    wireDemos($('.read'));linkTerms($('.read'));if(!db.seenTip&&$('.term')){$('.read').insertAdjacentHTML('beforeend','<p class="mute">Подчёркнутые слова можно нажимать, там объяснение.</p>');if(n)db.seenTip=1}
     $('.read').style.paddingBottom=$('.foot').offsetHeight+20+'px';
     if(n)$('#bk').onclick=()=>{n--;show()};
     $('#fw').onclick=()=>{if(last){session=stepSession(st);go('run')}else{n++;show()}};

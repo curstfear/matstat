@@ -163,3 +163,4 @@ blockquote td,blockquote th{border:1px solid #888;background:#fff;color:#222}
 .form summary small{display:block;color:var(--mute);font-weight:600}
 .qf{display:block;font-weight:600}
 .tabs a{padding:4px 1px;font-size:.68rem}
+.cap{min-height:3em}
